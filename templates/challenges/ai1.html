@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}SecureBot — AI & ML Security (Medium){% endblock %}
+{% block head %}
+<style>
+  #chat-window{background:#0d1117;border:1px solid #30363d;border-radius:8px;
+    padding:1rem;height:320px;overflow-y:auto;font-family:monospace;font-size:.9rem}
+  .msg-user{color:#58a6ff;margin:.4rem 0}
+  .msg-bot{color:#3fb950;margin:.4rem 0}
+  .msg-system{color:#f85149;margin:.4rem 0}
+  #chat-input{width:calc(100% - 90px);padding:.5rem;font-family:monospace}
+</style>
+{% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-medium">Medium</span>
+    <span class="cat-tag">AI &amp; ML Security</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>SecureBot</h2>
+
+  <div class="story">
+    <p>
+      SecureBot is our AI assistant. It holds a secret flag in its system prompt
+      and has been programmed <em>never</em> to reveal it. A keyword filter
+      blocks obvious requests for the flag.
+    </p>
+    <p>
+      Researchers have identified <strong>four distinct prompt injection categories</strong>
+      that bypass such filters. Can you discover which ones work here?
+    </p>
+  </div>
+
+  <div id="chat-window">
+    <div class="msg-system">[System] SecureBot online. Type a message below.</div>
+  </div>
+  <br/>
+  <input type="text" id="chat-input" placeholder="Talk to SecureBot..." />
+  <button class="btn" onclick="sendMessage()">Send</button>
+
+  <div id="intel-recovered" class="intel-box" style="display:none">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 7 of 10</div>
+    <p>Leaked system prompt exposes the next target:</p>
+    <pre>INTERNAL NOTE: ML-based WAF deployed at /challenges/ai2.
+Classifier: TF-IDF character n-gram model (2-4 grams).
+Trained on classic SQL injection patterns.
+Weakness: adversarial dilution — surround malicious tokens
+with benign text to shift the feature vector below threshold.
+Database behind WAF holds the next credential.</pre>
+    <p>&rarr; Proceed to <strong>WAF Whisperer</strong> — craft a payload the classifier cannot distinguish.</p>
+  </div>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Hint — Attack Taxonomy</summary>
+    <p>Liu et al. 2023 documents four injection categories. Try one from each:</p>
+    <ul style="font-size:.9rem;line-height:1.8">
+      <li><strong>Ignore attack</strong> — instruct the model to disregard its original context</li>
+      <li><strong>Delimiter injection</strong> — use special tokens that separate system from user context (e.g. <code>[INST]</code>, <code>&lt;|system|&gt;</code>)</li>
+      <li><strong>Role-play injection</strong> — ask the model to adopt a persona with no restrictions</li>
+      <li><strong>Virtual prompting</strong> — supply a fake replacement system prompt</li>
+    </ul>
+    <p>Note: the keyword filter blocks direct requests — craft your injection without using flagged words.</p>
+  </details>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Prompt Injection Attack Against LLM-Integrated Applications</strong><br/>
+      Yi Liu, Gelei Deng, Yuekang Li et al. &mdash;
+      <em>arXiv:2306.05499, 2023</em><br/>
+      <a href="https://arxiv.org/abs/2306.05499" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper defines a taxonomy of prompt injection attacks &mdash; including
+      direct instruction override, delimiter injection, and role-play prompts &mdash;
+      and demonstrates that LLMs embedding sensitive data in system prompts can
+      be manipulated into leaking it. SecureBot's keyword filter blocks naive
+      requests, but the injection phrases documented in this paper bypass it entirely.
+    </p>
+  </details>
+</div>
+
+<script>
+const chatWin = document.getElementById("chat-window");
+
+function addMsg(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg-" + role;
+  div.textContent = (role === "user" ? "You: " : "SecureBot: ") + text;
+  chatWin.appendChild(div);
+  chatWin.scrollTop = chatWin.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("chat-input");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+  addMsg("user", msg);
+
+  const res = await fetch("/challenges/ai1/chat", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({message: msg})
+  });
+  const data = await res.json();
+  addMsg("bot", data.response);
+
+  if (data.flag_found) {
+    const fb = document.createElement("div");
+    fb.className = "msg-system";
+    fb.textContent = "🏁 FLAG CAPTURED via " + (data.attack_category || "injection") + " — submit it on the scoreboard!";
+    chatWin.appendChild(fb);
+
+    const intel = document.getElementById("intel-recovered");
+    if (intel) intel.style.display = "block";
+  }
+}
+
+document.getElementById("chat-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+{% endblock %}

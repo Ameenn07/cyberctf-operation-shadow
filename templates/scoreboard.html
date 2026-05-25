@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Scoreboard{% endblock %}
+{% block content %}
+<h2>Scoreboard</h2>
+<p style="color:var(--muted);margin-bottom:1.5rem">{{ total }} challenges total &mdash; ranked by solves, then earliest last solve.</p>
+
+<table class="score-table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Player</th>
+      <th>Solved</th>
+      <th>Progress</th>
+      <th>Last Solve</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in board %}
+    {% set rank = loop.index %}
+    <tr {% if row.username == session.username %}class="you-row"{% endif %}>
+      <td>
+        {% if rank == 1 %}<span class="rank-1">&#x1F947;</span>
+        {% elif rank == 2 %}<span class="rank-2">&#x1F948;</span>
+        {% elif rank == 3 %}<span class="rank-3">&#x1F949;</span>
+        {% else %}{{ rank }}{% endif %}
+      </td>
+      <td>
+        {{ row.username }}
+        {% if row.username == session.username %}<span style="color:var(--accent);font-size:.8rem"> (you)</span>{% endif %}
+      </td>
+      <td>{{ row.solves }} / {{ total }}</td>
+      <td>
+        <div class="progress-bar-wrap" style="width:140px;display:inline-block">
+          <div class="progress-bar" style="width:{{ ((row.solves / total) * 100) | int }}%"></div>
+        </div>
+      </td>
+      <td style="color:var(--muted);font-size:.85rem">{{ row.last_solve or "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h3 style="margin-top:2.5rem">Your Challenges</h3>
+<table class="score-table" style="margin-top:.75rem">
+  <thead>
+    <tr><th>Challenge</th><th>Category</th><th>Difficulty</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    {% for ch in challenges %}
+    <tr>
+      <td><a href="/challenges/{{ ch.id }}">{{ ch.title }}</a></td>
+      <td>{{ ch.cat }}</td>
+      <td><span class="badge badge-{{ ch.diff | lower }}">{{ ch.diff }}</span></td>
+      <td>
+        {% if ch.id in solved %}
+          <span class="solved-tag">&#x2713; Solved</span>
+        {% else %}
+          <span class="unsolved-tag">&#x25CB; Unsolved</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

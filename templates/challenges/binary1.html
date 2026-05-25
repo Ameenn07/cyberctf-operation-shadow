@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Printf Pandora — Binary Exploitation (Medium){% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css"/>
+<style>
+  #terminal-wrap{background:#000;border:2px solid #30363d;border-radius:6px;padding:4px}
+  #connect-btn{margin-bottom:.5rem}
+</style>
+{% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-medium">Medium</span>
+    <span class="cat-tag">Binary Exploitation</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Printf Pandora</h2>
+
+  <div class="story">
+    <p>
+      The program below passes user input directly to <code>printf()</code> as the format string.
+      The flag is stored in a global variable in the <code>.data</code> section.
+      Use format-string specifiers to read process memory and leak the flag.
+    </p>
+  </div>
+
+  <div class="info-box">
+    <strong>Vulnerable snippet:</strong>
+    <pre>char secret_flag[] = "CTF{...}";
+printf("Enter your name: ");
+fgets(buf, sizeof(buf), stdin);
+printf(buf);   // &lt;-- here</pre>
+    <p>The program prints the address of <code>secret_flag</code> at startup.
+       Try <code>%s</code> at the right stack offset to read it.</p>
+  </div>
+
+  <button class="btn" id="connect-btn" onclick="connectTerminal()">Connect Terminal</button>
+  <div id="terminal-wrap"><div id="terminal"></div></div>
+
+  {% if flag %}
+  <div class="flag-box" style="margin-top:1rem">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 9 of 10</div>
+    <p>Memory dump from format-string leak exposes a second binary service:</p>
+    <pre>SERVICE: binary_pwn_2
+VULN: stack buffer overflow via gets()
+DETAIL: buf[64] — no stack canary, no PIE.
+        win() address printed at startup.
+        Padding to return address: 64 + 8 = 72 bytes.
+        Overwrite return address with win() to capture final flag.</pre>
+    <p>&rarr; Proceed to <strong>Stack Smash</strong> — one last overflow.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box" style="margin-top:1rem">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" style="margin-top:1rem">
+    <label>Submit flag from terminal:</label>
+    <input type="text" name="answer" placeholder="CTF{...}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit Flag</button>
+  </form>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Hint</summary>
+    <p>The program tells you the address of <code>secret_flag</code>. On a 64-bit system you can use
+       <code>%7$s</code>-style positional parameters to dereference a pointer on the stack.</p>
+    <p><strong>Step 1 — find the offset:</strong> send <code>AAAA%p.%p.%p.%p.%p.%p.%p.%p</code> to dump stack values as pointers and locate the flag address.</p>
+    <p><strong>Step 2 — read the string:</strong> once you know the offset <em>n</em>, send <code>%n$s</code> to dereference that stack slot as a string and print the flag.</p>
+    <p><code>%p</code> reads a pointer (8 bytes, hex). <code>%s</code> dereferences a pointer and prints as a C string.</p>
+  </details>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Research Background — Paper 1</summary>
+    <p>
+      <strong>PwnMaster: Automatic Buffer Overflow and Format String Vulnerability Detection and Exploitation</strong><br/>
+      Florin Petrean et al. &mdash;
+      <em>IEEE Conference Publication, 2024</em><br/>
+      <a href="https://ieeexplore.ieee.org/document/10554220/" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      PwnMaster automatically detects and exploits the exact <code>printf(buf)</code>
+      pattern used in this challenge using symbolic execution, confirming that
+      direct format-string vulnerabilities remain a real, automatable attack vector
+      in production C code &mdash; not just CTF problems.
+    </p>
+  </details>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Research Background — Paper 2</summary>
+    <p>
+      <strong>PBAEG: Combine-Vulnerabilities AEG to Defeat Protection Mechanisms</strong><br/>
+      Multiple authors &mdash;
+      <em>Cybersecurity, Springer Nature, 2024</em><br/>
+      <a href="https://link.springer.com/article/10.1186/s42400-024-00322-9" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      PBAEG demonstrates that format-string leaks &mdash; like the one in this
+      challenge &mdash; are Stage 1 of a two-phase exploit chain: the leaked
+      addresses enable a precise buffer overflow in Stage 2, showing how these
+      two vulnerability classes are routinely combined against hardened binaries.
+    </p>
+  </details>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+<script src="/static/js/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+<script>
+  initTerminal("binary1");
+</script>
+{% endblock %}

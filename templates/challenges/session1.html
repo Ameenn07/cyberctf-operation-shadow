@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Cookie Monster — Session Hijacking (Medium){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-medium">Medium</span>
+    <span class="cat-tag">Session Hijacking</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Cookie Monster</h2>
+
+  <div class="story">
+    <p>
+      The admin panel grants access based on a cookie called <code>session_data</code>.
+      Your current cookie is shown below — it was set automatically when you landed here.
+      Inspect it, understand the encoding, modify your role, and send the new value back.
+    </p>
+  </div>
+
+  <div class="info-box">
+    <strong>Your current <code>session_data</code> cookie:</strong>
+    <pre id="cookie-display">{{ cookie_val }}</pre>
+    <small>Hint: it looks like base64&hellip;</small>
+  </div>
+
+  <div class="info-box" style="border-left:3px solid #f85149">
+    <strong>Security flags on this cookie:</strong>
+    <table style="width:100%;margin-top:.5rem;font-family:monospace;font-size:.9rem">
+      <tr><th style="text-align:left">Flag</th><th style="text-align:left">Set?</th><th style="text-align:left">Risk if missing</th></tr>
+      <tr><td><code>HttpOnly</code></td><td style="color:#f85149">&#x2717; No</td><td>Cookie readable by JavaScript (<code>document.cookie</code>)</td></tr>
+      <tr><td><code>Secure</code></td><td style="color:#f85149">&#x2717; No</td><td>Cookie sent over plain HTTP (eavesdropping)</td></tr>
+      <tr><td><code>SameSite</code></td><td style="color:#f85149">&#x2717; No</td><td>Cookie sent on cross-site requests (CSRF)</td></tr>
+      <tr><td>Integrity</td><td style="color:#f85149">&#x2717; No</td><td>Cookie value tampered freely (this challenge)</td></tr>
+    </table>
+    <p style="margin-top:.5rem;font-size:.85rem">
+      Because <code>HttpOnly</code> is absent, open your browser console and run:<br/>
+      <code>document.cookie</code> — you will see <code>session_data</code> in plain text.
+    </p>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 1 of 10</div>
+    <p>Admin panel access log reveals a developer note left in the system:</p>
+    <pre>FROM: dev-ops@corp7.internal
+NOTE: API authentication migrated to JWT (HS256).
+      Signing key was hardcoded during testing — still there.
+      Check the HTML source of the API login page for a hidden comment.</pre>
+    <p>&rarr; Proceed to <strong>JWT Jailbreak</strong> and inspect the page source.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Submit modified cookie:</label>
+    <input type="text" name="cookie" placeholder="Paste your tampered cookie here"
+           value="{{ cookie_val }}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Hint</summary>
+    <p>Decode the base64 string, change <code>"role": "user"</code> to <code>"role": "admin"</code>, re-encode.</p>
+    <p>Python: <code>import base64,json; base64.b64encode(json.dumps({...}).encode()).decode()</code></p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Cookie Crumbles: Breaking and Fixing Web Session Integrity</strong><br/>
+      Marco Squarcina, Pedro Adão, Lorenzo Veronese, Matteo Maffei &mdash;
+      <em>USENIX Security Symposium, 2023</em><br/>
+      <a href="https://www.usenix.org/conference/usenixsecurity23/presentation/squarcina" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper audited 13 major web frameworks and found session integrity
+      vulnerabilities in 9 of them, issuing 12 CVEs. It demonstrates that
+      cookies lacking cryptographic integrity protection &mdash; exactly like
+      this base64-encoded role cookie &mdash; allow any attacker to forge
+      arbitrary privilege levels with trivial effort.
+    </p>
+  </details>
+</div>
+{% endblock %}

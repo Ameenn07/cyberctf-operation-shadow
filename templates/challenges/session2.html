@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}JWT Jailbreak — Session Hijacking (Hard){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-hard">Hard</span>
+    <span class="cat-tag">Session Hijacking</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>JWT Jailbreak</h2>
+
+  <div class="story">
+    <p>
+      The API uses HS256-signed JSON Web Tokens for authentication.
+      The developer was confident no one would guess the secret.
+      Your current guest token is below — forge an <strong>admin</strong> one.
+    </p>
+  </div>
+
+  <!-- hidden dev note for the challenge -->
+  <!-- dev-note: jwt signing key is the most common password in the world -->
+
+  <div class="info-box">
+    <strong>Your guest JWT:</strong>
+    <pre>{{ token }}</pre>
+    <small>Paste into <a href="https://jwt.io" target="_blank">jwt.io</a> to decode it.</small>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 2 of 10</div>
+    <p>Admin API response unlocks a restricted file listing. One entry stands out:</p>
+    <pre>FILE: memo_encrypted.bin
+TYPE: RSA ciphertext (no padding)
+NOTE: Private key has an unusually small value — chosen for
+      embedded device speed. Public parameters are exposed.
+      Analyst note: Wiener's continued-fraction attack applies.</pre>
+    <p>&rarr; Proceed to <strong>Wiener's Gambit</strong> — the public key is waiting.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Submit forged admin JWT:</label>
+    <input type="text" name="token" placeholder="eyJ..." style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit Token</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Hint</summary>
+    <p>The secret is <code>{{ jwt_secret_hint }}</code> — try a wordlist or the most common passwords.</p>
+    <p>
+      Python: <code>pip install pyjwt</code> then<br/>
+      <code>import jwt; jwt.encode({"user":"admin","role":"admin"}, "password", algorithm="HS256")</code>
+    </p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Why Weak Secrets Break HS256 — The Math</summary>
+    <p>
+      A JWT signed with HS256 is only as secure as the entropy of its secret key.
+      Shannon entropy for a random string of length <em>L</em> over an alphabet
+      of size <em>|&Sigma;|</em> is:
+    </p>
+    <pre style="background:#161b22;padding:.6rem;border-radius:4px">H = L &times; log&#8322;(|&Sigma;|)
+
+Secret "password":  L = 8,  |&Sigma;| = 26  (lowercase letters)
+H = 8 &times; log&#8322;(26) &asymp; <strong>37.6 bits</strong>
+
+Brute-force search space: 26&#8312; &asymp; 208 billion guesses
+GPU speed (hashcat):      ~1 billion HS256 hashes/sec
+Time to crack:            &lt; 4 minutes
+
+Recommended minimum for HS256: 256 bits (32 random bytes)</pre>
+    <p>
+      "password" also appears as entry #1 in every major leaked password list,
+      making the effective entropy essentially <strong>0 bits</strong> against a dictionary attack.
+    </p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Web Platform Threats: Automated Detection of Web Security Issues With WPT</strong><br/>
+      Pedro Bernardo, Lorenzo Veronese, Valentino Dalla Valle, Stefano Calzavara, Marco Squarcina, Pedro Adão, Matteo Maffei &mdash;
+      <em>USENIX Security Symposium, 2024</em><br/>
+      <a href="https://www.usenix.org/conference/usenixsecurity24/presentation/bernardo" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper automatically detects client-side web security weaknesses by
+      collecting browser execution traces from the Web Platform Tests suite and
+      matching them against formal security invariants &mdash; discovering violations
+      in 104 tests across Firefox, Chromium, and Safari, and producing 8 disclosures
+      and one CVE. The JWT Jailbreak challenge demonstrates the class of session
+      token integrity flaw this framework is built to surface: an HS256 token
+      whose signing secret offers near-zero entropy against automated brute-force.
+    </p>
+  </details>
+</div>
+{% endblock %}

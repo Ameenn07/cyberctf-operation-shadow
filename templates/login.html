@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Login — CyberCTF{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h2>&#x1F512; Login</h2>
+    <p class="auth-sub">Don't have an account? <a href="/register">Register here</a></p>
+
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/login">
+      <label>Username</label>
+      <input type="text" name="username" autocomplete="username"
+             placeholder="your username" required autofocus />
+
+      <label style="margin-top:.75rem">Password</label>
+      <input type="password" name="password" autocomplete="current-password"
+             placeholder="••••••••" required />
+
+      <button type="submit" class="btn" style="width:100%;margin-top:1.25rem">Login</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

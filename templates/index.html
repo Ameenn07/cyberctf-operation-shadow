@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}CyberCTF — Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>&#x1F6E1; CyberCTF</h1>
+  <p class="hero-sub">Theme: <strong>Exploiting Modern Web Security &amp; AI Vulnerabilities</strong></p>
+  <p class="hero-desc">
+    10 challenges across 5 categories. Each flag is in the format <code>CTF{...}</code>.
+    No registration needed &mdash; your progress is tracked in your browser session.
+  </p>
+  {% if session.user_id %}
+    <a class="btn" href="/challenges">View Challenges</a>
+  {% else %}
+    <a class="btn" href="/register">Get Started</a>
+    <a class="btn" href="/login" style="background:transparent;border:1px solid var(--accent);color:var(--accent);margin-left:.75rem">Login</a>
+  {% endif %}
+</section>
+
+<section class="cat-grid">
+  {% set cats = challenges | map(attribute='cat') | unique | list %}
+  {% for cat in cats %}
+  <div class="cat-card">
+    <h3>{{ cat }}</h3>
+    <p>
+      {% for ch in challenges if ch.cat == cat %}
+        <span class="badge badge-{{ ch.diff | lower }}">{{ ch.diff }}</span>
+      {% endfor %}
+    </p>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

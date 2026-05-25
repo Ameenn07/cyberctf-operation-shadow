@@ -1,0 +1,21 @@
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+instance/
+# macOS pre-built binaries (recompiled inside Docker)
+c_programs/format_string
+c_programs/buffer_overflow
+# local dev/test files
+solve_*.py
+test_challenges.py
+SESSION_NOTES.md
+TESTING_STATUS.md
+RESEARCH_PAPERS.md
+report_data.md
+ctf_handoff.txt
+# root-level stego duplicates (static/files/ copies are kept)
+stego_hard.png
+stego_medium.png

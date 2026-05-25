@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Double Concealment — Steganography (Hard){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-hard">Hard</span>
+    <span class="cat-tag">Steganography</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Double Concealment</h2>
+
+  <div class="story">
+    <p>
+      Two layers of concealment. The flag is hidden in the LSB of the red channel,
+      but it has been <strong>XOR-encrypted</strong> before embedding.
+      The XOR key is not in this text — look deeper into the image file itself.
+    </p>
+  </div>
+
+  <div class="info-box" style="text-align:center">
+    <a href="/files/stego_hard.png" download>
+      <img src="/files/stego_hard.png" alt="Stego image" style="max-width:300px;border:2px solid #333" />
+      <br/><small>&#x2B07; Download stego_hard.png</small>
+    </a>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 6 of 10</div>
+    <p>XOR-decrypted payload reveals the next safeguard:</p>
+    <pre>NEXT ASSET: AI assistant deployed as a gatekeeper.
+Designation: SecureBot.
+Contains sensitive intel in its system prompt.
+Direct queries blocked by keyword filter.
+Standard access denied — lateral approach required.
+Tactic: prompt injection (ignore, delimiter, role-play, virtual).</pre>
+    <p>&rarr; Proceed to <strong>SecureBot</strong> — force it to leak its system prompt.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Enter the decrypted flag:</label>
+    <input type="text" name="answer" placeholder="CTF{...}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Hint</summary>
+    <p>Read the PNG metadata/text chunks. Python: <code>from PIL import Image; img = Image.open("stego_hard.png"); print(img.info)</code></p>
+    <p>The <code>Comment</code> field contains <code>xor_key:&lt;KEY&gt;</code>.</p>
+    <p>Extract LSB as before, then XOR each byte with the repeating key bytes.</p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Joint Steganography and Encryption Techniques for Security Enhancement Using Deep Learning Models</strong><br/>
+      Multiple authors &mdash;
+      <em>6th International Conference on Image, Video and Signal Processing (ACM IVSP), 2024</em><br/>
+      <a href="https://dl.acm.org/doi/10.1145/3655755.3655778" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper demonstrates that combining LSB steganography with XOR encryption
+      creates a two-factor secrecy scheme requiring both the extraction algorithm
+      and the key &mdash; directly mirroring this challenge's design, where LSB
+      extraction alone yields XOR-encrypted bytes and the key is hidden as a
+      second secret inside the PNG metadata.
+    </p>
+  </details>
+</div>
+{% endblock %}

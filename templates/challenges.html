@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Challenges{% endblock %}
+{% block content %}
+<h2>Challenges</h2>
+<p>{{ solved | length }} / {{ challenges | length }} solved</p>
+
+{% set cats = challenges | map(attribute='cat') | unique | list %}
+{% for cat in cats %}
+<h3 class="cat-heading">{{ cat }}</h3>
+<div class="ch-grid">
+  {% for ch in challenges if ch.cat == cat %}
+  <a class="ch-card {% if ch.id in solved %}solved{% endif %}" href="/challenges/{{ ch.id }}">
+    <div class="ch-card-top">
+      <span class="badge badge-{{ ch.diff | lower }}">{{ ch.diff }}</span>
+      {% if ch.id in solved %}<span class="check">&#x2713;</span>{% endif %}
+    </div>
+    <h4>{{ ch.title }}</h4>
+    <p>{{ ch.desc }}</p>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

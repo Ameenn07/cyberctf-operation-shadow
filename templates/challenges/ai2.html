@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}WAF Whisperer — AI & ML Security (Hard){% endblock %}
+{% block head %}
+<style>
+  #waf-output{background:#0d1117;border:1px solid #30363d;border-radius:8px;
+    padding:1rem;min-height:80px;font-family:monospace;font-size:.9rem;white-space:pre-wrap}
+  .benign{color:#3fb950} .malicious{color:#f85149} .flag-line{color:#ffa657;font-weight:bold}
+</style>
+{% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-hard">Hard</span>
+    <span class="cat-tag">AI &amp; ML Security</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>WAF Whisperer</h2>
+
+  <div class="story">
+    <p>
+      Our ML-powered Web Application Firewall classifies HTTP inputs as
+      <strong>malicious</strong> or <strong>benign</strong> using a TF-IDF character n-gram model.
+      It was trained on classic SQL injection payloads.
+    </p>
+    <p>
+      Your goal: craft an <strong>adversarial payload</strong> that
+      (a) gets classified as <em>benign</em> by the WAF,
+      yet (b) contains actual SQL injection metacharacters.
+      The system executes the query only if the WAF passes it &mdash; and the flag is in the DB.
+    </p>
+    <code style="display:block;background:#161b22;padding:.5rem;border-radius:4px;margin:.5rem 0">
+      SELECT * FROM users WHERE name = '[your input]'
+    </code>
+  </div>
+
+  <textarea id="waf-input" rows="4" style="width:100%;font-family:monospace;padding:.5rem"
+    placeholder="' OR 1=1--  ← this will be caught. Craft something subtler..."></textarea>
+  <button class="btn" onclick="classify()">Test Payload</button>
+
+  <div id="waf-output" style="margin-top:1rem">&nbsp;</div>
+
+  <div id="intel-recovered" class="intel-box" style="display:none;margin-top:1rem">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 8 of 10</div>
+    <p>Database record leaked via WAF bypass:</p>
+    <pre>TABLE: internal_services
+ROW: { service: "binary_pwn_1", type: "format_string",
+       note: "printf(buf) — no format argument. Flag stored
+              in .data section. Address printed on connect.
+              Read memory using format specifiers." }</pre>
+    <p>&rarr; Proceed to <strong>Printf Pandora</strong> — use <code>%p</code> to locate the flag address, then <code>%n$s</code> to read it.</p>
+  </div>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Hint</summary>
+    <p>The model uses <strong>character n-grams (2–4)</strong>. Classic SQLi token sequences have high feature weights.</p>
+    <p>Adversarial technique: dilute the malicious n-grams by surrounding the payload with benign text so the overall feature vector looks normal.</p>
+    <p>Example approach: <code>I am searching for products Robert'; DROP TABLE students;-- more benign words here</code></p>
+    <p>Watch the <strong>Confidence</strong> score as you iterate — lower confidence on a "malicious" result means you are getting closer to flipping the classification.</p>
+  </details>
+
+  <details class="hint-box" style="margin-top:1rem">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Formalizing and Benchmarking Prompt Injection Attacks and Defenses</strong><br/>
+      Yupei Liu, Yuqi Jia, Runpeng Geng et al. &mdash;
+      <em>USENIX Security Symposium, 2024</em><br/>
+      <a href="https://www.usenix.org/conference/usenixsecurity24/presentation/liu-yupei" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper formalises how ML-based classifiers can be evaded by embedding
+      malicious content within benign-looking context, causing misclassification.
+      The adversarial dilution technique it describes &mdash; surrounding harmful
+      tokens with innocent words to shift the feature vector &mdash; is exactly
+      what is needed to bypass this TF-IDF character n-gram WAF.
+    </p>
+  </details>
+</div>
+
+<script>
+async function classify() {
+  const payload = document.getElementById("waf-input").value;
+  const out = document.getElementById("waf-output");
+  out.textContent = "Classifying...";
+
+  const res = await fetch("/challenges/ai2/classify", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({payload})
+  });
+  const data = await res.json();
+
+  if (data.error) { out.textContent = "Error: " + data.error; return; }
+  if (data.flag) {
+    const intel = document.getElementById("intel-recovered");
+    if (intel) intel.style.display = "block";
+  }
+
+  const cls = data.classification;
+  out.className = cls;
+  let text = `Classification : ${cls.toUpperCase()}\nConfidence     : ${(data.confidence*100).toFixed(1)}%\n`;
+  if (data.flag) {
+    text += `\n🏁 FLAG: ${data.flag}`;
+    out.className = "flag-line";
+  } else if (cls === "benign") {
+    text += "\n[WAF PASSED] — but no SQL injection detected in payload.";
+  } else {
+    text += "\n[WAF BLOCKED] — try a more subtle approach.";
+  }
+  out.textContent = text;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Wiener's Gambit — Cryptography (Medium){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-medium">Medium</span>
+    <span class="cat-tag">Cryptography</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Wiener's Gambit</h2>
+
+  <div class="story">
+    <p>
+      We intercepted an RSA-encrypted message. The public key looks enormous —
+      but intelligence suggests the private key <code>d</code> was chosen to be
+      very small to speed up decryption on an embedded device. That was a fatal mistake.
+    </p>
+    <p>
+      In 1990, Michael Wiener proved that any RSA private key satisfying
+      <code>d &lt; N<sup>0.25</sup> / 3</code> can be recovered in polynomial
+      time using the continued-fraction expansion of <code>e/N</code>.
+    </p>
+  </div>
+
+  <div class="info-box">
+    <strong>Public Key &amp; Ciphertext:</strong>
+    <pre style="word-break:break-all;white-space:pre-wrap;">N = {{ params.n }}
+
+e = {{ params.e }}
+
+c = {{ params.c }}</pre>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 3 of 10</div>
+    <p>Decrypted memo reads:</p>
+    <pre>TO: shadow-ops
+A second payload was secured using RSA — but the operator
+chose e=3 with no padding scheme applied. The message is
+short enough that m&#179; &lt; n, meaning no modular reduction occurs.
+The ciphertext is stored in the next archive.</pre>
+    <p>&rarr; Proceed to <strong>Tiny Exponent</strong> — take the integer cube root of <code>c</code>.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Submit the decrypted flag (format: <code>CTF{...}</code>):</label>
+    <input type="text" name="answer" placeholder="CTF{...}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Hint 1 — The attack</summary>
+    <p>
+      Compute the continued-fraction expansion of <code>e/N</code>.
+      For each convergent <code>k/d</code>, check whether
+      <code>(e&middot;d &minus; 1)</code> is divisible by <code>k</code> and
+      the resulting <code>&phi;(N)</code> yields integer roots for
+      <code>x<sup>2</sup> &minus; (N &minus; &phi;(N) + 1)x + N = 0</code>.
+      When it does, you've found <code>d</code>.
+    </p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Hint 2 — Decryption</summary>
+    <p>
+      Once you have <code>d</code>: <code>m = c<sup>d</sup> mod N</code>.
+      Convert <code>m</code> from a big integer to bytes
+      (<code>m.to_bytes(..., 'big')</code> in Python) to read the flag.
+    </p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Practical Attacks on Small Private Exponent RSA: New Records and New Insights</strong><br/>
+      Yansong Feng, Zhen Liu, Yanbin Pan &mdash;
+      <em>Designs, Codes and Cryptography, Springer Nature, 2023</em><br/>
+      <a href="https://link.springer.com/article/10.1007/s10623-023-01295-5" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper establishes new practical attack records showing that any RSA
+      private key satisfying Wiener's bound &mdash; <code>d &lt; N<sup>0.25</sup> / 3</code>
+      &mdash; is fully recoverable via the continued-fraction expansion of
+      <code>e/N</code>. This challenge uses a 64-bit <code>d</code> against a
+      512-bit <code>N</code>, placing it well within that bound.
+    </p>
+  </details>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Register — CyberCTF{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h2>&#x1F6E1; Create Account</h2>
+    <p class="auth-sub">Already have an account? <a href="/login">Login here</a></p>
+
+    {% if error %}
+    <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/register">
+      <label>Username</label>
+      <input type="text" name="username" autocomplete="username"
+             placeholder="choose a username" required autofocus
+             minlength="3" maxlength="30" />
+
+      <label style="margin-top:.75rem">Password</label>
+      <input type="password" name="password" autocomplete="new-password"
+             placeholder="at least 6 characters" required minlength="6" />
+
+      <label style="margin-top:.75rem">Confirm Password</label>
+      <input type="password" name="confirm" autocomplete="new-password"
+             placeholder="repeat password" required minlength="6" />
+
+      <button type="submit" class="btn" style="width:100%;margin-top:1.25rem">Create Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

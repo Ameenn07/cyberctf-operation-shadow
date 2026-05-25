@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Hidden in Plain Sight — Steganography (Medium){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-medium">Medium</span>
+    <span class="cat-tag">Steganography</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Hidden in Plain Sight</h2>
+
+  <div class="story">
+    <p>
+      This image looks ordinary, but something is hidden in its pixels.
+      The flag is encoded in the <strong>least significant bits</strong> of the
+      <strong>red channel</strong>. The first 4 bytes (32 bits) are a big-endian
+      length prefix, followed by the flag in ASCII.
+    </p>
+  </div>
+
+  <div class="info-box" style="text-align:center">
+    <a href="/files/stego_medium.png" download>
+      <img src="/files/stego_medium.png" alt="Stego image" style="max-width:300px;border:2px solid #333" />
+      <br/><small>&#x2B07; Download stego_medium.png</small>
+    </a>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 5 of 10</div>
+    <p>Extracted message contains a follow-up reference:</p>
+    <pre>ADDENDUM: A companion image exists — stego_hard.png.
+This one has an additional security layer: the payload
+was XOR-encrypted before embedding.
+The key is NOT visible in the image pixels themselves.
+Look deeper into the file structure.</pre>
+    <p>&rarr; Proceed to <strong>Double Concealment</strong> — the key is hidden in the file metadata.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Enter the flag you extracted:</label>
+    <input type="text" name="answer" placeholder="CTF{...}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Provably Secure Robust Image Steganography</strong><br/>
+      Xuanyu Zhang, Jiwen Yu, Guanlin Li et al. &mdash;
+      <em>IEEE Transactions on Multimedia, 2023</em><br/>
+      <a href="https://dl.acm.org/doi/10.1109/TMM.2023.3330098" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper proves that naive single-channel LSB embedding &mdash; exactly
+      the scheme used here &mdash; is statistically detectable because it creates
+      measurable anomalies in pixel-value distributions. This challenge deliberately
+      uses that insecure scheme, making the hidden data extractable with a simple script.
+    </p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Hint — Python extraction script</summary>
+    <pre>
+from PIL import Image
+import struct
+
+img = Image.open("stego_medium.png").convert("RGB")
+pixels = list(img.getdata())
+
+bits = [px[0] & 1 for px in pixels]   # LSB of red channel
+
+def bits_to_bytes(bits):
+    return bytes(int(''.join(map(str, bits[i:i+8])), 2)
+                 for i in range(0, len(bits) - 7, 8))
+
+raw = bits_to_bytes(bits)
+length = struct.unpack(">I", raw[:4])[0]
+print(raw[4:4+length].decode())
+    </pre>
+  </details>
+</div>
+{% endblock %}

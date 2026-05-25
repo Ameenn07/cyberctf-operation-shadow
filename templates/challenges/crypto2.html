@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Tiny Exponent — Cryptography (Hard){% endblock %}
+{% block content %}
+<div class="ch-page">
+  <div class="ch-header">
+    <span class="badge badge-hard">Hard</span>
+    <span class="cat-tag">Cryptography</span>
+    {% if solved %}<span class="solved-tag">&#x2713; Solved</span>{% endif %}
+  </div>
+  <h2>Tiny Exponent</h2>
+
+  <div class="story">
+    <p>
+      Someone encrypted a flag using RSA with public exponent <code>e = 3</code>
+      and <strong>no padding</strong>. The plaintext is short enough that
+      <code>m<sup>3</sup> &lt; n</code>, so no modular reduction occurs.
+      Recover the message.
+    </p>
+    <p>
+      <small style="color:#8b949e">
+        Note: modern RSA standards (RFC&nbsp;8017, NIST FIPS&nbsp;186-5) mandate
+        <code>e &ge; 65537</code> precisely to prevent this class of attack.
+      </small>
+    </p>
+  </div>
+
+  <div class="info-box">
+    <table class="param-table">
+      <tr><th>Parameter</th><th>Value</th></tr>
+      <tr><td><code>e</code></td><td><code>{{ rsa.e }}</code></td></tr>
+      <tr><td><code>n</code></td><td><code style="word-break:break-all">{{ rsa.n }}</code></td></tr>
+      <tr><td><code>c</code></td><td><code style="word-break:break-all">{{ rsa.c }}</code></td></tr>
+    </table>
+  </div>
+
+  {% if flag %}
+  <div class="flag-box">
+    <strong>&#x1F3C1; Flag:</strong> <code>{{ flag }}</code>
+  </div>
+  <div class="intel-box">
+    <div class="intel-header">&#x1F4E1; INTEL RECOVERED — Operation Shadow: Lead 4 of 10</div>
+    <p>Decrypted document contains a filesystem reference:</p>
+    <pre>COVERT CHANNEL CONFIRMED.
+Data exfiltrated via image steganography.
+Target file: stego_medium.png
+Method: LSB of red channel, 4-byte big-endian length prefix.
+Payload follows immediately after prefix bytes.</pre>
+    <p>&rarr; Proceed to <strong>Hidden in Plain Sight</strong> — extract the red channel LSBs.</p>
+  </div>
+  {% elif error %}
+  <div class="error-box">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST">
+    <label>Enter the decrypted flag:</label>
+    <input type="text" name="answer" placeholder="CTF{...}" style="width:100%;font-family:monospace" />
+    <button type="submit" class="btn">Submit</button>
+  </form>
+
+  <details class="hint-box">
+    <summary>Hint</summary>
+    <p>Since <code>m<sup>3</sup> &lt; n</code>, then <code>c = m<sup>3</sup></code> (no modular reduction).</p>
+    <p>Python: <code>m = round(c ** (1/3))</code> — then <code>m.to_bytes(...).decode()</code></p>
+    <p>Use <code>gmpy2.iroot(c, 3)</code> for exact integer cube root.</p>
+  </details>
+
+  <details class="hint-box">
+    <summary>Research Background</summary>
+    <p>
+      <strong>Small Public Exponent Brings More: Improved Partial Key Exposure Attacks Against RSA</strong><br/>
+      Yansong Feng, Zhen Liu, Abderrahmane Nitaj, Yanbin Pan &mdash;
+      <em>IACR ePrint Archive, 2024</em><br/>
+      <a href="https://eprint.iacr.org/2024/1329" target="_blank" rel="noopener">&#x1F517; Full Paper</a>
+    </p>
+    <p>
+      This paper formalises how RSA with a small public exponent <code>e = 3</code>
+      and no padding allows direct plaintext recovery: when <code>m<sup>3</sup> &lt; N</code>,
+      encryption performs no modular reduction, so <code>c = m<sup>3</sup></code> exactly
+      and the plaintext is recovered by a simple integer cube root &mdash; the
+      precise attack this challenge is built around.
+    </p>
+  </details>
+</div>
+{% endblock %}
